@@ -1,4 +1,5 @@
 """Text cleaning shared by training and prediction."""
+import os
 from functools import lru_cache
 
 import spacy
@@ -13,7 +14,9 @@ def _nlp():
 def lemmatize(texts):
     """Lowercase, drop stopwords/punctuation/whitespace and lemmatize each text."""
     out = []
-    for doc in _nlp().pipe((str(t) for t in texts), batch_size=64):
+    texts = [str(t) for t in texts]
+    n_proc = 1 if len(texts) < 2000 else max(1, min(4, os.cpu_count() or 1))
+    for doc in _nlp().pipe(texts, batch_size=256, n_process=n_proc):
         out.append(" ".join(tok.lemma_.lower() for tok in doc
                             if not (tok.is_stop or tok.is_punct or tok.is_space)))
     return out

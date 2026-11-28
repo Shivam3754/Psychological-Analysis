@@ -32,7 +32,7 @@ TEXT, AGE, GENDER, TARGET = "Problem_description", "Age", "Gender", "psychologic
 SEED = 42
 
 
-def load(path, text_col=TEXT, label_col=TARGET):
+def load(path, text_col=TEXT, label_col=TARGET, cache=None):
     """Load a CSV with a text column and a label column.
 
     Age and Gender columns are optional: they are used as extra features when
@@ -49,7 +49,14 @@ def load(path, text_col=TEXT, label_col=TARGET):
     if AGE in df:
         df[AGE] = pd.to_numeric(df[AGE], errors="coerce")
         df[AGE] = df[AGE].fillna(df[AGE].median())
+    if cache and Path(cache).exists():
+        cached = pd.read_pickle(cache)
+        if cached.index.equals(df.index):
+            df["clean_text"] = cached
+            return df
     df["clean_text"] = lemmatize(df[TEXT])
+    if cache:
+        df["clean_text"].to_pickle(cache)
     return df
 
 
@@ -73,7 +80,7 @@ CANDIDATES = {
     "Linear SVM": (LinearSVC(random_state=SEED),
                    {"clf__C": [0.1, 1, 10]}),
     "Random Forest": (RandomForestClassifier(random_state=SEED, n_jobs=-1),
-                      {"clf__n_estimators": [300, 600], "clf__max_depth": [None, 12]}),
+                      {"clf__n_estimators": [300], "clf__min_samples_leaf": [1, 2]}),
 }
 
 
@@ -89,15 +96,17 @@ def main():
     ap.add_argument("--model-path", default="models/best_model.joblib")
     ap.add_argument("--text-col", default=TEXT)
     ap.add_argument("--label-col", default=TARGET)
+    ap.add_argument("--cache", help="optional pickle path to cache lemmatized text between runs")
+    ap.add_argument("--cv", type=int, default=5, help="cross-validation folds")
     args = ap.parse_args()
 
-    df = load(args.data, args.text_col, args.label_col)
+    df = load(args.data, args.text_col, args.label_col, args.cache)
     cols = feature_columns(df)
     X, y = df[cols], df[TARGET]
     X_train, X_test, y_train, y_test = train_test_split(
         X, y, test_size=0.2, stratify=y, random_state=SEED)
 
-    n_splits = int(min(5, y_train.value_counts().min()))
+    n_splits = int(min(args.cv, y_train.value_counts().min()))
     cv = StratifiedKFold(n_splits=max(n_splits, 2), shuffle=True, random_state=SEED)
 
     results = {
