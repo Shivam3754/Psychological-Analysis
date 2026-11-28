@@ -1,0 +1,182 @@
+{
+  "dataset": {
+    "rows": 51073,
+    "classes": 7,
+    "class_counts": {
+      "Normal": 16039,
+      "Depression": 15087,
+      "Suicidal": 10641,
+      "Anxiety": 3617,
+      "Bipolar": 2501,
+      "Stress": 2293,
+      "Personality disorder": 895
+    },
+    "train_rows": 40858,
+    "test_rows": 10215,
+    "features": [
+      "clean_text"
+    ]
+  },
+  "majority_class_baseline_accuracy": 0.314,
+  "models": {
+    "Logistic Regression": {
+      "best_params": {
+        "C": 1
+      },
+      "cv_macro_f1": 0.6904,
+      "test_accuracy": 0.7489,
+      "test_macro_f1": 0.6928
+    },
+    "Linear SVM": {
+      "best_params": {
+        "C": 0.1
+      },
+      "cv_macro_f1": 0.6862,
+      "test_accuracy": 0.7472,
+      "test_macro_f1": 0.6872
+    },
+    "Random Forest": {
+      "best_params": {
+        "min_samples_leaf": 2,
+        "n_estimators": 300
+      },
+      "cv_macro_f1": 0.6183,
+      "test_accuracy": 0.7311,
+      "test_macro_f1": 0.6225
+    }
+  },
+  "best_model": "Logistic Regression",
+  "classification_report": {
+    "Anxiety": {
+      "precision": 0.7547408343868521,
+      "recall": 0.8257261410788381,
+      "f1-score": 0.7886393659180978,
+      "support": 723.0
+    },
+    "Bipolar": {
+      "precision": 0.7254509018036072,
+      "recall": 0.724,
+      "f1-score": 0.7247247247247247,
+      "support": 500.0
+    },
+    "Depression": {
+      "precision": 0.7414806110458284,
+      "recall": 0.6272365805168986,
+      "f1-score": 0.6795907377490576,
+      "support": 3018.0
+    },
+    "Normal": {
+      "precision": 0.8830233953209358,
+      "recall": 0.9177057356608479,
+      "f1-score": 0.9000305716906145,
+      "support": 3208.0
+    },
+    "Personality disorder": {
+      "precision": 0.5240641711229946,
+      "recall": 0.547486033519553,
+      "f1-score": 0.5355191256830601,
+      "support": 179.0
+    },
+    "Stress": {
+      "precision": 0.5008818342151675,
+      "recall": 0.6187363834422658,
+      "f1-score": 0.5536062378167641,
+      "support": 459.0
+    },
+    "Suicidal": {
+      "precision": 0.6444833625218914,
+      "recall": 0.6917293233082706,
+      "f1-score": 0.6672710788757933,
+      "support": 2128.0
+    },
+    "accuracy": 0.748898678414097,
+    "macro avg": {
+      "precision": 0.6820178729167539,
+      "recall": 0.7075171710752391,
+      "f1-score": 0.6927688346368732,
+      "support": 10215.0
+    },
+    "weighted avg": {
+      "precision": 0.7512582921656126,
+      "recall": 0.748898678414097,
+      "f1-score": 0.7479948690097059,
+      "support": 10215.0
+    }
+  },
+  "confusion_matrix": {
+    "labels": [
+      "Anxiety",
+      "Bipolar",
+      "Depression",
+      "Normal",
+      "Personality disorder",
+      "Stress",
+      "Suicidal"
+    ],
+    "matrix": [
+      [
+        597,
+        20,
+        31,
+        36,
+        7,
+        27,
+        5
+      ],
+      [
+        14,
+        362,
+        49,
+        22,
+        7,
+        19,
+        27
+      ],
+      [
+        92,
+        70,
+        1893,
+        158,
+        42,
+        97,
+        666
+      ],
+      [
+        31,
+        5,
+        61,
+        2944,
+        16,
+        88,
+        63
+      ],
+      [
+        4,
+        6,
+        30,
+        12,
+        98,
+        16,
+        13
+      ],
+      [
+        39,
+        14,
+        49,
+        29,
+        6,
+        284,
+        38
+      ],
+      [
+        14,
+        22,
+        440,
+        133,
+        11,
+        36,
+        1472
+      ]
+    ]
+  }
+}
