@@ -32,25 +32,39 @@ TEXT, AGE, GENDER, TARGET = "Problem_description", "Age", "Gender", "psychologic
 SEED = 42
 
 
-def load(path):
+def load(path, text_col=TEXT, label_col=TARGET):
+    """Load a CSV with a text column and a label column.
+
+    Age and Gender columns are optional: they are used as extra features when
+    present (the original patient dataset) and skipped otherwise.
+    """
     df = pd.read_csv(path)
-    missing = {TEXT, AGE, GENDER, TARGET} - set(df.columns)
+    missing = {text_col, label_col} - set(df.columns)
     if missing:
         raise SystemExit(f"Missing columns in {path}: {sorted(missing)}")
-    df = df.dropna(subset=[TEXT, TARGET]).copy()
-    df[GENDER] = df[GENDER].map(normalize_gender)
-    df[AGE] = pd.to_numeric(df[AGE], errors="coerce")
-    df[AGE] = df[AGE].fillna(df[AGE].median())
+    df = df.rename(columns={text_col: TEXT, label_col: TARGET})
+    df = df.dropna(subset=[TEXT, TARGET]).drop_duplicates(subset=[TEXT]).copy()
+    if GENDER in df:
+        df[GENDER] = df[GENDER].map(normalize_gender)
+    if AGE in df:
+        df[AGE] = pd.to_numeric(df[AGE], errors="coerce")
+        df[AGE] = df[AGE].fillna(df[AGE].median())
     df["clean_text"] = lemmatize(df[TEXT])
     return df
 
 
-def features():
-    return ColumnTransformer([
-        ("text", TfidfVectorizer(ngram_range=(1, 2), min_df=1, sublinear_tf=True), "clean_text"),
-        ("age", StandardScaler(), [AGE]),
-        ("gender", OneHotEncoder(handle_unknown="ignore"), [GENDER]),
-    ])
+def feature_columns(df):
+    return ["clean_text"] + [c for c in (AGE, GENDER) if c in df]
+
+
+def features(columns):
+    parts = [("text", TfidfVectorizer(ngram_range=(1, 2), min_df=2, max_features=50000,
+                                      sublinear_tf=True), "clean_text")]
+    if AGE in columns:
+        parts.append(("age", StandardScaler(), [AGE]))
+    if GENDER in columns:
+        parts.append(("gender", OneHotEncoder(handle_unknown="ignore"), [GENDER]))
+    return ColumnTransformer(parts)
 
 
 CANDIDATES = {
@@ -73,10 +87,13 @@ def main():
     ap.add_argument("--data", default="data/preprocessed_data.csv")
     ap.add_argument("--out", default="results")
     ap.add_argument("--model-path", default="models/best_model.joblib")
+    ap.add_argument("--text-col", default=TEXT)
+    ap.add_argument("--label-col", default=TARGET)
     args = ap.parse_args()
 
-    df = load(args.data)
-    X, y = df[["clean_text", AGE, GENDER]], df[TARGET]
+    df = load(args.data, args.text_col, args.label_col)
+    cols = feature_columns(df)
+    X, y = df[cols], df[TARGET]
     X_train, X_test, y_train, y_test = train_test_split(
         X, y, test_size=0.2, stratify=y, random_state=SEED)
 
@@ -86,14 +103,15 @@ def main():
     results = {
         "dataset": {"rows": int(len(df)), "classes": int(y.nunique()),
                     "class_counts": {str(k): int(v) for k, v in y.value_counts().items()},
-                    "train_rows": int(len(X_train)), "test_rows": int(len(X_test))},
+                    "train_rows": int(len(X_train)), "test_rows": int(len(X_test)),
+                    "features": cols},
         "majority_class_baseline_accuracy": round(majority_baseline(y_train, y_test), 4),
         "models": {},
     }
 
     best_name, best_model, best_f1 = None, None, -1.0
     for name, (clf, grid) in CANDIDATES.items():
-        pipe = Pipeline([("features", features()),
+        pipe = Pipeline([("features", features(cols)),
                          ("oversample", RandomOverSampler(random_state=SEED)),
                          ("clf", clf)])
         search = GridSearchCV(pipe, grid, cv=cv, scoring="f1_macro", n_jobs=-1)
